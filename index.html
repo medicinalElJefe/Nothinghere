@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>HSC Horoscope Engine – Refined</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <style>
+    :root {
+      --bg: #050509;
+      --card-bg: #10101a;
+      --card-border: #24243a;
+      --accent: #5c5cff;
+      --text-main: #ffffff;
+      --text-sub: #a0a0b5;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        system-ui, sans-serif;
+      background: radial-gradient(circle at top, #141432 0, #050509 55%);
+      color: var(--text-main);
+    }
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .header {
+      padding: 16px 20px 8px;
+      position: relative;
+      z-index: 2;
+    }
+    .title {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e0e0ff;
+      margin: 8px 0 4px;
+    }
+    .input-panel {
+      margin: 0 16px 8px;
+      padding: 10px 12px;
+      background: rgba(5, 5, 20, 0.96);
+      border-radius: 14px;
+      border: 1px solid rgba(80, 80, 140, 0.7);
+      position: relative;
+      z-index: 2;
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr 0.9fr;
+      gap: 4px 6px;
+      align-items: center;
+    
+      display: none;
+    }
+    .input-label {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+    .input-box {
+      width: 100%;
+      padding: 4px 6px;
+      border-radius: 8px;
+      border: 1px solid #2b2b46;
+      background: #070713;
+      color: var(--text-main);
+      font-size: 12px;
+    }
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      margin-top: 4px;
+      align-items: center;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid #34345a;
+      color: #c0c0e5;
+      background: rgba(10, 10, 30, 0.9);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .chip input {
+      accent-color: var(--accent);
+    }
+    .select-box {
+      padding: 3px 6px;
+      border-radius: 8px;
+      border: 1px solid #2b2b46;
+      background: #070713;
+      color: var(--text-main);
+      font-size: 11px;
+    }
+    .select-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      min-width: 110px;
+    }
+    .update-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .update-btn:active {
+      transform: scale(0.97);
+    }
+    .horizon-row {
+      display: flex;
+      padding: 10px 16px 6px;
+      gap: 8px;
+      overflow-x: auto;
+      position: relative;
+      z-index: 2;
+    }
+    .horizon-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #303046;
+      font-size: 13px;
+      color: #c6c6df;
+      white-space: nowrap;
+      cursor: pointer;
+      background: transparent;
+      outline: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s,
+        transform 0.1s;
+    }
+    .horizon-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .horizon-pill:active {
+      transform: scale(0.96);
+    }
+    .mode-badge-container {
+      padding: 0 20px 4px;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .mode-badge.sym {
+      background: #1b4332;
+    }
+    .mode-badge.asym {
+      background: #5c1a1a;
+    }
+    .mode-badge-text {
+      margin-right: 6px;
+    }
+    .urgent-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #f2c94c;
+      white-space: nowrap;
+    }
+    .refinement-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(140,140,220,0.5);
+      background: rgba(30,30,80,0.8);
+      color: #e0e0ff;
+      margin-left: 8px;
+    }
+    .cards-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 8px;
+      position: relative;
+      z-index: 2;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 12px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+      cursor: pointer;
+    }
+    .card.active {
+      border-color: var(--accent);
+      box-shadow: 0 18px 45px rgba(92, 92, 255, 0.35);
+    }
+    .card:active {
+      transform: scale(0.98);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .card-element {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .card-label {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .card-meta {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+    .card-meta-value {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+    .card-prescription {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+    .reading-container {
+      margin: 8px 16px 16px;
+      padding: 12px 14px;
+      background: rgba(8, 8, 22, 0.98);
+      border-radius: 14px;
+      border: 1px solid rgba(100, 100, 160, 0.6);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      position: relative;
+      z-index: 2;
+    }
+    .reading-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .reading-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+    .reading-refinement {
+      font-size: 11px;
+      color: #c0c0ff;
+    }
+    .reading-subtitle {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+    .reading-text {
+      font-size: 13px;
+      color: #e2e2ff;
+      line-height: 1.4;
+      white-space: pre-line;
+    }
+    .field-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .field-orb {
+      margin-top: 9vh;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 35px rgba(255, 255, 255, 0.35);
+      filter: blur(0.1px);
+      transition:
+        background 0.3s ease,
+        box-shadow 0.3s ease,
+        transform 0.4s ease,
+        opacity 0.3s ease;
+      opacity: 0.6;
+      animation: fieldPulse 4s ease-in-out infinite;
+    }
+    @keyframes fieldPulse {
+      0% { transform: scale(1) rotate(0deg); box-shadow: 0 0 35px rgba(255, 255, 255, 0.35); }
+      50% { transform: scale(1.06) rotate(4deg); box-shadow: 0 0 55px rgba(255, 255, 255, 0.5); }
+      100% { transform: scale(1) rotate(0deg); box-shadow: 0 0 35px rgba(255, 255, 255, 0.35); }
+    }
+    .field-fire {
+      background: radial-gradient(circle at 30% 20%, #ffb19955, #ff084455);
+    }
+    .field-earth {
+      background: radial-gradient(circle at 30% 20%, #e1ffb355, #48b16455);
+    }
+    .field-air {
+      background: radial-gradient(circle at 30% 20%, #9ff1ff55, #3e7eff55);
+    }
+    .field-water {
+      background: radial-gradient(circle at 30% 20%, #b0e6ff55, #225fcf55);
+    }
+    .field-aether {
+      background: radial-gradient(circle at 30% 20%, #f0b7ff55, #7b1ecf55);
+    }
+    .field-field {
+      background: radial-gradient(circle at 30% 20%, #ffe7a255, #f2994a55);
+    }
+    .field-symmetry {
+      transform: scale(1) rotate(0deg) skewX(0deg);
+    }
+    .field-asymmetry {
+      transform: scale(1.08) rotate(6deg) skewX(10deg);
+    }
+    .field-intensity-low {
+      opacity: 0.55;
+      box-shadow: 0 0 30px rgba(255, 255, 255, 0.25);
+    }
+    .field-intensity-medium {
+      opacity: 0.8;
+      box-shadow: 0 0 45px rgba(255, 255, 255, 0.4);
+    }
+    .field-intensity-high {
+      opacity: 1;
+      box-shadow: 0 0 65px rgba(255, 255, 255, 0.65);
+    }
+    .footer-note {
+      padding: 4px 16px 8px;
+      font-size: 10px;
+      color: #777892;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="field-layer">
+      <div id="fieldOrb" class="field-orb field-fire field-symmetry field-intensity-low"></div>
+    </div>
+
+    <div class="header">
+      <h1 class="title">HSC Horoscope Engine</h1>
+      <p class="subtitle">
+        Birth data + time (optional) + Will vectors + life domains + circumstances → refined, math-based horoscope narrative.
+      </p>
+    </div>
+
+    <div class="input-panel">
+      <div class="section-title">1. Birth Data</div>
+      <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px;">
+        <label class="input-label">Date of Birth (DD/MM/YYYY or YYYY-MM-DD)</label>
+        <input id="dobInput" class="input-box" placeholder="e.g. 14/08/1991 or 1991-08-14" />
+        <label class="input-label" style="margin-top:4px;">Time of Birth (optional, HH:MM, 24h or 12h)</label>
+        <input id="tobInput" class="input-box" placeholder="e.g. 03:30 or 15:45 or 9:10pm" />
+      </div>
+
+      <div class="section-title">2. How are you feeling today?</div>
+      <div class="input-grid">
+        <div class="input-label"></div>
+        <div class="input-label">Current</div>
+        <div class="input-label">Birth (auto-fill if blank)</div>
+
+        <div class="input-label">Drive (Tetrahedron)</div>
+        <input id="driveCurrent" type="number" min="0" max="10" step="0.1" class="input-box" />
+        <input id="driveBirth" type="number" min="0" max="10" step="0.1" class="input-box" />
+
+        <div class="input-label">Clarity (Icosahedron)</div>
+        <input id="clarityCurrent" type="number" min="0" max="10" step="0.1" class="input-box" />
+        <input id="clarityBirth" type="number" min="0" max="10" step="0.1" class="input-box" />
+
+        <div class="input-label">Strategy (Cube)</div>
+        <input id="strategyCurrent" type="number" min="0" max="10" step="0.1" class="input-box" />
+        <input id="strategyBirth" type="number" min="0" max="10" step="0.1" class="input-box" />
+      </div>
+
+      <div class="section-title">2a. Quick check (just tap what fits)</div>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <div class="input-row">
+          <span class="select-label">Body energy today:</span>
+          <select id="driveQual" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Feels low / depleted</option>
+            <option value="mid">Feels balanced</option>
+            <option value="high">Feels high / intense</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <span class="select-label">Mental clarity today:</span>
+          <select id="clarityQual" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Foggy / unclear</option>
+            <option value="mid">Mostly clear</option>
+            <option value="high">Very sharp / overthinking</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <span class="select-label">Structure / organization today:</span>
+          <select id="strategyQual" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Unstructured / reactive</option>
+            <option value="mid">Some structure</option>
+            <option value="high">Highly structured / rigid</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-title">3. Circumstances (optional)</div>
+      <div class="input-row">
+        <label class="chip"><input type="checkbox" value="pressure" class="circ-input" /> High pressure / deadlines</label>
+        <label class="chip"><input type="checkbox" value="relationships" class="circ-input" /> Relationship tension</label>
+        <label class="chip"><input type="checkbox" value="health" class="circ-input" /> Health / recovery focus</label>
+        <label class="chip"><input type="checkbox" value="transition" class="circ-input" /> Transition / new phase</label>
+        <label class="chip"><input type="checkbox" value="stuck" class="circ-input" /> Feeling stuck / blocked</label>
+        <label class="chip"><input type="checkbox" value="expansion" class="circ-input" /> Expansion / opportunity</label>
+      </div>
+
+      <div class="section-title">4. Life Domains (self-rated tension)</div>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <div class="input-row">
+          <span class="select-label">Career / Work:</span>
+          <select id="domCareer" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Low tension</option>
+            <option value="mid">Moderate tension</option>
+            <option value="high">High tension / crisis</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <span class="select-label">Relationships / Love:</span>
+          <select id="domLove" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Low tension</option>
+            <option value="mid">Moderate tension</option>
+            <option value="high">High tension / crisis</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <span class="select-label">Family / Home:</span>
+          <select id="domHome" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Low tension</option>
+            <option value="mid">Moderate tension</option>
+            <option value="high">High tension / changes</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <span class="select-label">Health / Body:</span>
+          <select id="domHealth" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Low tension</option>
+            <option value="mid">Moderate tension</option>
+            <option value="high">High tension / healing focus</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <span class="select-label">Money / Resources:</span>
+          <select id="domMoney" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Low tension</option>
+            <option value="mid">Moderate tension</option>
+            <option value="high">High tension / instability</option>
+          </select>
+        </div>
+        <div class="input-row">
+          <span class="select-label">Meaning / Inner growth:</span>
+          <select id="domSpirit" class="select-box">
+            <option value="">— choose —</option>
+            <option value="low">Low tension</option>
+            <option value="mid">Moderate tension</option>
+            <option value="high">High tension / questioning</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="update-btn" id="updateBtn">Update Reading</button>
+    </div>
+
+    <div class="horizon-row" id="horizonRow"></div>
+
+    <div class="mode-badge-container">
+      <div id="modeBadge" class="mode-badge sym">
+        <span id="modeText" class="mode-badge-text">Symmetry Mode</span>
+      </div>
+      <div>
+        <span id="urgentPill" class="urgent-pill">Urgent focus: (calculating…)</span>
+        <span id="refinementPill" class="refinement-pill">Refinement: n/a</span>
+      </div>
+    </div>
+
+    <div class="cards-scroll" id="cardsContainer"></div>
+
+    <div class="reading-container">
+      <div class="reading-header-row">
+        <div class="reading-title">Your Reading</div>
+        <div id="readingRefinement" class="reading-refinement"></div>
+      </div>
+      <div class="reading-subtitle">
+        Narrative based on your birth pattern, Will vector, life domains, circumstances, and horizon. This is symbolic and interpretive; it does not guarantee specific events.
+      </div>
+      <div id="readingText" class="reading-text">
+        Enter your birth data, Will scores or self-checks, domains, and tap “Update Reading” to generate a detailed narrative.
+      </div>
+<div class="section-title" style="margin-top:10px;">Today’s Food Map</div>
+<div id="dietText" class="reading-text">
+  Diet guidance will appear here after you update your reading. It is general guidance only and not medical advice.
+</div>
+<div class="section-title" style="margin-top:10px;">Focus & Integration Map</div>
+<div id="focusText" class="reading-text">
+  This section will summarise your main focus: element, life domain, HSC axis, and one sentence of practical orientation.
+</div>
+    </div>
+
+    <div class="footer-note">
+      Internally, this engine uses fixed equations and stored sessions to track how “refined” your pattern is. As you keep checking in, the math converges and the reading becomes more specific.
+    </div>
+  </div>
+
+  <script>
+    const HORIZONS = ["1d","4d","1w","1m","6m","1y","8y"];
+    const HORIZON_LABELS = {
+      "1d":"Today (1 day)",
+      "4d":"Next 4 days",
+      "1w":"Next week",
+      "1m":"Next month",
+      "6m":"Next 6 months",
+      "1y":"Next year",
+      "8y":"Next 8 years"
+    };
+    const HORIZON_SHORT = {
+      "1d":"1D","4d":"4D","1w":"1W","1m":"1M","6m":"6M","1y":"1Y","8y":"8Y"
+    };
+    const ELEMENTS = ["Fire","Earth","Air","Water","Aether","Field"];
+
+    const ACTION_RULES = {
+      Fire:{ high:"Activate Fire (Tetrahedron)", low:"Purify Water (Icosahedron)" },
+      Earth:{ high:"Activate Earth (Cube)", low:"Purify Air (Octahedron)" },
+      Air:{ high:"Activate Air (Octahedron)", low:"Ground Earth (Cube)" },
+      Water:{ high:"Activate Water (Icosahedron)", low:"Ignite Fire (Tetrahedron)" },
+      Aether:{ high:"Activate Aether (Dodecahedron)", low:"Secure Field (Torus/Sphere)" },
+      Field:{ high:"Secure Field (Torus/Sphere)", low:"Expand Aether (Dodecahedron)" }
+    };
+
+const DOMAIN_ELEMENT_WEIGHTS = {
+  career:  { Fire: 0.5, Earth: 0.3, Air: 0.2 },
+  love:    { Water: 0.5, Air: 0.3, Fire: 0.2 },
+  home:    { Earth: 0.5, Water: 0.3, Field: 0.2 },
+  health:  { Earth: 0.4, Water: 0.4, Field: 0.2 },
+  money:   { Earth: 0.6, Fire: 0.2, Air: 0.2 },
+  spirit:  { Aether: 0.6, Field: 0.2, Water: 0.2 }
+};
+
+
+    const BASE_HORIZON_FACTORS = {
+      "1d":0.30,"4d":0.45,"1w":0.60,"1m":0.80,"6m":1.00,"1y":1.10,"8y":1.30
+    };
+
+    const ELEMENT_DOMAINS = {
+      Fire:{
+        sphere:"drive, courage, visibility, taking action",
+        advice_up:"lean into intentional movement, take one concrete step you’ve been postponing, and let your body discharge tension through safe physical activity.",
+        advice_down:"simplify your commitments, pause before reacting, and protect your energy by saying ‘no’ where you need to."
+      },
+      Earth:{
+        sphere:"stability, body, resources, daily structures",
+        advice_up:"structure your day with simple routines, prioritize rest and nourishment, and make practical decisions that protect your future self.",
+        advice_down:"allow a bit more flexibility, avoid clinging to rigid expectations, and adjust plans in response to reality."
+      },
+      Air:{
+        sphere:"thoughts, communication, social links, ideas",
+        advice_up:"communicate clearly, write down key thoughts, and be intentional about what information you let in.",
+        advice_down:"slow your mental pace with breath or breaks, step away from overstimulation, and avoid spiraling in analysis or comparison."
+      },
+      Water:{
+        sphere:"emotion, intuition, memory, subtle bonds",
+        advice_up:"acknowledge your feelings, allow gentle emotional release, and seek emotionally safe environments.",
+        advice_down:"notice when you’re absorbing too much from others, set boundaries, and come back to your own body and needs."
+      },
+      Aether:{
+        sphere:"meaning, purpose, connection to unseen patterns",
+        advice_up:"pay attention to recurring themes, create small rituals that ground meaning, and allow quiet time for integration.",
+        advice_down:"avoid chasing signs in everything, bring awareness back to simple actions, and limit how many ‘big questions’ you juggle."
+      },
+      Field:{
+        sphere:"overall field, environment, and subtle background influences",
+        advice_up:"curate your environment intentionally, reduce draining inputs, and choose what surrounds you with care.",
+        advice_down:"avoid isolating completely, let in supportive influences, and allow some openness so your field can refresh."
+      }
+    };
+
+    function numOrNull(x){
+      if(x===null||x===undefined||x==="") return null;
+      const n=parseFloat(x);
+      return isNaN(n)?null:n;
+    }
+
+    function parseDob(str){
+      if(!str) return null;
+      const s=str.trim();
+      let day,month,year;
+      if(s.includes("/")){
+        const parts=s.split("/");
+        if(parts.length!==3) return null;
+        day=parseInt(parts[0],10);
+        month=parseInt(parts[1],10);
+        year=parseInt(parts[2],10);
+      }else if(s.includes("-")){
+        const parts=s.split("-");
+        if(parts.length!==3) return null;
+        year=parseInt(parts[0],10);
+        month=parseInt(parts[1],10);
+        day=parseInt(parts[2],10);
+      }else{
+        return null;
+      }
+      if(isNaN(day)||isNaN(month)||isNaN(year)) return null;
+      return {day,month,year};
+    }
+
+    function parseTimeOfBirth(str){
+      if(!str) return null;
+      const s=str.trim().toLowerCase();
+      if(!s) return null;
+      let hhmm=s;
+      let isPM=false;
+      if(s.endsWith("am")||s.endsWith("pm")){
+        isPM=s.endsWith("pm");
+        hhmm=s.replace(/am|pm/g,"").trim();
+      }
+      const parts=hhmm.split(":");
+      if(parts.length<1 || parts.length>2) return null;
+      let h=parseInt(parts[0],10);
+      let m=parts.length===2?parseInt(parts[1],10):0;
+      if(isNaN(h)||isNaN(m)) return null;
+      if(isPM && h<12) h+=12;
+      if(!isPM && h===12) h=0;
+      if(h<0||h>23||m<0||m>59) return null;
+      return {hour:h,minute:m};
+    }
+
+    function dayPhaseFromHour(h){
+      if(h==null || isNaN(h)) return "unknown";
+      if(h>=22 || h<4) return "night";
+      if(h>=4 && h<10) return "dawn";
+      if(h>=10 && h<17) return "day";
+      return "dusk";
+    }
+
+    function getSunSign(day,month){
+      if((month===3 && day>=21)||(month===4 && day<=19)) return "Aries";
+      if((month===4 && day>=20)||(month===5 && day<=20)) return "Taurus";
+      if((month===5 && day>=21)||(month===6 && day<=20)) return "Gemini";
+      if((month===6 && day>=21)||(month===7 && day<=22)) return "Cancer";
+      if((month===7 && day>=23)||(month===8 && day<=22)) return "Leo";
+      if((month===8 && day>=23)||(month===9 && day<=22)) return "Virgo";
+      if((month===9 && day>=23)||(month===10 && day<=22)) return "Libra";
+      if((month===10 && day>=23)||(month===11 && day<=21)) return "Scorpio";
+      if((month===11 && day>=22)||(month===12 && day<=21)) return "Sagittarius";
+      if((month===12 && day>=22)||(month===1 && day<=19)) return "Capricorn";
+      if((month===1 && day>=20)||(month===2 && day<=18)) return "Aquarius";
+      if((month===2 && day>=19)||(month===3 && day<=20)) return "Pisces";
+      return null;
+    }
+
+    function elementOfSign(sign){
+      if(["Aries","Leo","Sagittarius"].includes(sign)) return "Fire";
+      if(["Taurus","Virgo","Capricorn"].includes(sign)) return "Earth";
+      if(["Gemini","Libra","Aquarius"].includes(sign)) return "Air";
+      if(["Cancer","Scorpio","Pisces"].includes(sign)) return "Water";
+      return null;
+    }
+
+    function buildNatalProfileFromSign(sign){
+      let natal={Fire:0.2,Earth:0.2,Air:0.2,Water:0.2,Aether:0.1,Field:0.1};
+      const el=elementOfSign(sign);
+      if(el){
+        natal[el]+=0.1;
+        const total=natal.Fire+natal.Earth+natal.Air+natal.Water+natal.Aether+natal.Field;
+        Object.keys(natal).forEach(k=>{ natal[k]=natal[k]/total; });
+      }
+      natal.Total=1;
+      return natal;
+    }
+
+    function deriveBirthHSCFromAstro(sign, dayPhase){
+      // Start from a neutral baseline
+      let drive = 7.5, clarity = 7.5, strategy = 7.5;
+
+      // Sign-specific deltas (fine-tuned for each sign)
+      const signDeltas = {
+        Aries:      { d: 1.4,  c: -0.2, s: -0.3 },
+        Leo:        { d: 1.1,  c:  0.2, s: -0.2 },
+        Sagittarius:{ d: 0.9,  c:  0.4, s: -0.1 },
+
+        Taurus:     { d: -0.2, c:  0.1, s:  0.8 },
+        Virgo:      { d: -0.4, c:  0.7, s:  0.6 },
+        Capricorn:  { d: 0.1,  c: -0.1, s:  1.2 },
+
+        Gemini:     { d: -0.5, c:  1.1, s:  0.2 },
+        Libra:      { d: -0.2, c:  0.9, s:  0.3 },
+        Aquarius:   { d: -0.3, c:  1.0, s:  0.4 },
+
+        Cancer:     { d: -0.2, c:  0.8, s: -0.2 },
+        Scorpio:    { d: 0.2,  c:  1.0, s: -0.3 },
+        Pisces:     { d: -0.3, c:  1.1, s: -0.4 }
+      };
+
+      const delta = signDeltas[sign] || { d: 0, c: 0, s: 0 };
+      drive   += delta.d;
+      clarity += delta.c;
+      strategy+= delta.s;
+
+      // Day-phase deltas (refine timing imprint)
+      if(dayPhase === "day"){
+        drive   += 0.6;
+        clarity -= 0.1;
+        strategy+= 0.1;
+      }else if(dayPhase === "night"){
+        clarity += 0.6;
+        drive   -= 0.1;
+      }else if(dayPhase === "dawn"){
+        strategy+= 0.5;
+        drive   += 0.1;
+      }else if(dayPhase === "dusk"){
+        clarity += 0.3;
+        strategy+= 0.3;
+      }
+
+      function clamp(v){ return Math.max(3, Math.min(9.7, v)); }
+
+      return {
+        driveBirth: clamp(drive),
+        clarityBirth: clamp(clarity),
+        strategyBirth: clamp(strategy)
+      };
+    }
+
+    function computeHSC(inputs){
+      const driveCur=numOrNull(inputs.driveCurrent);
+      const driveBirth=numOrNull(inputs.driveBirth);
+      const clarityCur=numOrNull(inputs.clarityCurrent);
+      const clarityBirth=numOrNull(inputs.clarityBirth);
+      const strategyCur=numOrNull(inputs.strategyCurrent);
+      const strategyBirth=numOrNull(inputs.strategyBirth);
+
+      function delta(cur,birth){
+        if(cur==null||birth==null) return null;
+        return cur-birth;
+      }
+      function tensionClass(D){
+        if(D==null) return "WAITING";
+        return D<0?"TRANSCENDENCE":"CHALLENGE";
+      }
+      function status(cur){
+        if(cur==null) return "WAITING";
+        if(cur<7.5) return "STRUCTURAL CONFLICT";
+        return "COHERENCE INTEGRATED";
+      }
+      function multiplier(t){
+        if(t==="CHALLENGE") return 1.5;
+        if(t==="TRANSCENDENCE") return 0.5;
+        return 1.0;
+      }
+
+      const dDrive=delta(driveCur,driveBirth);
+      const dClarity=delta(clarityCur,clarityBirth);
+      const dStrategy=delta(strategyCur,strategyBirth);
+
+      const tDrive=tensionClass(dDrive);
+      const tClarity=tensionClass(dClarity);
+      const tStrategy=tensionClass(dStrategy);
+
+      const sDrive=status(driveCur);
+      const sClarity=status(clarityCur);
+      const sStrategy=status(strategyCur);
+
+      const mDrive=multiplier(tDrive);
+      const mClarity=multiplier(tClarity);
+      const mStrategy=multiplier(tStrategy);
+
+      let mag=null;
+      if(dDrive!=null && dClarity!=null && dStrategy!=null){
+        mag=Math.sqrt(dDrive*dDrive+dClarity*dClarity+dStrategy*dStrategy);
+      }
+
+      const scores=[
+        {key:"Drive",value:driveCur},
+        {key:"Clarity",value:clarityCur},
+        {key:"Strategy",value:strategyCur}
+      ].filter(x=>x.value!=null);
+
+      let weakestElement=null, weakestScore=null;
+      if(scores.length>0){
+        scores.sort((a,b)=>a.value-b.value);
+        weakestElement=scores[0].key;
+        weakestScore=scores[0].value;
+      }
+
+      let mandatoryFreq=null;
+      if(weakestElement==="Drive") mandatoryFreq=396;
+      else if(weakestElement==="Clarity") mandatoryFreq=417;
+      else if(weakestElement==="Strategy") mandatoryFreq=174;
+
+      return {
+        drive:{current:driveCur,birth:driveBirth,D:dDrive,tensionClass:tDrive,status:sDrive,multiplier:mDrive},
+        clarity:{current:clarityCur,birth:clarityBirth,D:dClarity,tensionClass:tClarity,status:sClarity,multiplier:mClarity},
+        strategy:{current:strategyCur,birth:strategyBirth,D:dStrategy,tensionClass:tStrategy,status:sStrategy,multiplier:mStrategy},
+        magnitude:mag,
+        weakestElement,
+        weakestScore,
+        mandatoryFrequency:mandatoryFreq
+      };
+    }
+
+    
+
+  const absVals=ELEMENTS.map(el=>Math.abs(adjustedDeltas[el]));
+  const maxAbs=Math.max.apply(null,absVals);
+  let urgentElement="Fire";
+  ELEMENTS.forEach(el=>{
+    if(Math.abs(adjustedDeltas[el])===maxAbs) urgentElement=el;
+  });
+  return {deltas:adjustedDeltas, actions, urgentElement, urgentAction:actions[urgentElement]};
+}
+, actions={};
+      ELEMENTS.forEach(el=>{
+        const d=(natal[el]||0)-(current[el]||0);
+        deltas[el]=d;
+        if(d>0.15) actions[el]=ACTION_RULES[el].high;
+        else if(d<-0.15) actions[el]=ACTION_RULES[el].low;
+        else actions[el]="Maintain Coherence";
+      });
+      const absVals=ELEMENTS.map(el=>Math.abs(deltas[el]));
+      const maxAbs=Math.max.apply(null,absVals);
+      let urgentElement="Fire";
+      ELEMENTS.forEach(el=>{
+        if(Math.abs(deltas[el])===maxAbs) urgentElement=el;
+      });
+      return {deltas, actions, urgentElement, urgentAction:actions[urgentElement]};
+    }
+
+    function computeHoroscopeTimeline(natal,current){
+      const {deltas,actions,urgentElement,urgentAction}=computeElementDeltas(natal,current);
+      const elements = ELEMENTS.map(el=>{
+        const baseDelta=deltas[el];
+        const baseAction=actions[el];
+        const horizons=HORIZONS.map(h=>{
+          const factor=BASE_HORIZON_FACTORS[h];
+          const projectedDelta=baseDelta*factor;
+          const absVal=Math.abs(projectedDelta);
+          let intensity="low";
+          if(absVal>=0.25) intensity="high";
+          else if(absVal>=0.1) intensity="medium";
+          return {horizon:h, projectedDelta, action:baseAction, intensity};
+        });
+        return {element:el, horizons};
+      });
+      return {elements, urgentNow:{element:urgentElement, prescription:urgentAction}, deltas};
+    }
+
+    function getSelectedCircumstances(){
+      const nodes=document.querySelectorAll(".circ-input");
+      const tags=[];
+      nodes.forEach(n=>{ if(n.checked) tags.push(n.value); });
+      return tags;
+    }
+
+    function getDomainRatings(){
+      function val(id){ return (document.getElementById(id).value || ""); }
+      return {
+        career: val("domCareer"),
+        love: val("domLove"),
+        home: val("domHome"),
+        health: val("domHealth"),
+        money: val("domMoney"),
+        spirit: val("domSpirit")
+      };
+    }
+
+    function summarizeDomains(domainRatings){
+      const keys = Object.keys(domainRatings);
+      const high = keys.filter(k=>domainRatings[k]==="high");
+      const mid  = keys.filter(k=>domainRatings[k]==="mid");
+      const nameMap = {
+        career:"career / work",
+        love:"relationships / love",
+        home:"family / home",
+        health:"health / body",
+        money:"money / resources",
+        spirit:"meaning / inner growth"
+      };
+      function pretty(list){
+        return list.map(k=>nameMap[k]).join(", ");
+      }
+      const lines=[];
+      if(!high.length && !mid.length){
+        lines.push("You did not flag particular life domains as tense; the reading therefore weights internal patterning more than external categories.");
+      }else{
+        if(high.length){
+          lines.push("Highest-tension domains you named: "+pretty(high)+". These areas are where the math expects the most noticeable friction and learning.");
+        }
+        if(mid.length){
+          lines.push("Moderate-tension domains: "+pretty(mid)+". These form a background of steady adjustment rather than crisis.");
+        }
+      }
+      return lines.join("\n");
+    }
+
+    function computeCompletenessScore(hasDob, hasTob, hsc, circumstances, domains, sessionsCount){
+      let C = 0;
+      if(hasDob) C += 0.15;
+      if(hasTob) C += 0.10;
+      const birthFilled = (hsc.drive.birth!=null && hsc.clarity.birth!=null && hsc.strategy.birth!=null);
+      const currentFilled = (hsc.drive.current!=null && hsc.clarity.current!=null && hsc.strategy.current!=null);
+      if(birthFilled) C += 0.25;
+      if(currentFilled) C += 0.25;
+      if(circumstances.length>0) C += 0.10;
+
+      const anyDomain = Object.values(domains).some(v=>!!v);
+      if(anyDomain) C += 0.05;
+      if(sessionsCount>=3) C += 0.10;
+
+      return Math.min(1, C);
+    }
+
+    function vectorFromSession(session){
+      const e = session.currentElements;
+      const s = session.hsc;
+      return [
+        e.Fire||0, e.Earth||0, e.Air||0, e.Water||0, e.Aether||0, e.Field||0,
+        s.drive.current || 0,
+        s.clarity.current || 0,
+        s.strategy.current || 0
+      ];
+    }
+
+    function euclideanDistance(a,b){
+      let sum=0;
+      for(let i=0;i<Math.min(a.length,b.length);i++){
+        const d=a[i]-b[i];
+        sum+=d*d;
+      }
+      return Math.sqrt(sum);
+    }
+
+    function computeStabilityScore(sessions){
+      if(!sessions || sessions.length<2) return 0;
+      let total=0;
+      let count=0;
+      for(let i=1;i<sessions.length;i++){
+        const v1=vectorFromSession(sessions[i-1]);
+        const v2=vectorFromSession(sessions[i]);
+        total+=euclideanDistance(v1,v2);
+        count++;
+      }
+      const d_avg = total/(count||1);
+      const d_max = 10; // chosen scale
+      const S = 1 - Math.min(d_avg/d_max,1);
+      return S;
+    }
+
+    function computeAsymmetryScore(hsc, elementDeltas){
+      let A_HSC = 0.5;
+      if(hsc.magnitude!=null){
+        const Vmax = 8.0;
+        A_HSC = 1 - Math.min(hsc.magnitude / Vmax, 1);
+      }
+      const maxDelta = Math.max.apply(null, ELEMENTS.map(el=>Math.abs(elementDeltas[el] || 0)));
+      const DeltaMax = 0.4;
+      const A_Elem = 1 - Math.min(maxDelta / DeltaMax, 1);
+      const A = 0.5*A_HSC + 0.5*A_Elem;
+      return A;
+    }
+
+    function computeRefinementIndex(hsc, elementDeltas, hasDob, hasTob, circumstances, domains){
+      let sessions=[];
+      try{
+        sessions = JSON.parse(localStorage.getItem("hsc_sessions") || "[]");
+        if(!Array.isArray(sessions)) sessions=[];
+      }catch(e){
+        sessions=[];
+      }
+      const C = computeCompletenessScore(hasDob, hasTob, hsc, circumstances, domains, sessions.length);
+      const S = computeStabilityScore(sessions);
+      const A = computeAsymmetryScore(hsc, elementDeltas);
+
+      const R = 0.4*C + 0.3*S + 0.3*A;
+      return {R, C, S, A, previousSessions:sessions.length};
+    }
+
+    function refinementLabel(R){
+      if(R<0.4) return "Exploratory";
+      if(R<0.7) return "Focused";
+      return "High Resolution";
+    }
+
+    function saveSession(currentHSC, natal, currentElements, elementDeltas, refinement){
+      const session = {
+        time: Date.now(),
+        hsc: currentHSC,
+        natal,
+        currentElements,
+        elementDeltas,
+        refinement: refinement.R
+      };
+      let existing=[];
+      try{
+        existing = JSON.parse(localStorage.getItem("hsc_sessions") || "[]");
+        if(!Array.isArray(existing)) existing=[];
+      }catch(e){
+        existing=[];
+      }
+      existing.push(session);
+      if(existing.length>20) existing = existing.slice(existing.length-20);
+      localStorage.setItem("hsc_sessions", JSON.stringify(existing));
+    }
+
+    
+function classifyPattern(hsc, elementDeltas, domainRatings){
+  const tags = [];
+  if(!elementDeltas) return tags;
+
+  // Find element with largest absolute delta
+  const entries = Object.entries(elementDeltas);
+  if(entries.length===0) return tags;
+  const sorted = entries.sort((a,b)=>Math.abs(b[1]) - Math.abs(a[1]));
+  const maxEl = sorted[0][0];
+  const maxVal = sorted[0][1];
+
+  const drive = hsc && hsc.drive && hsc.drive.current!=null ? hsc.drive.current : null;
+  const clarity = hsc && hsc.clarity && hsc.clarity.current!=null ? hsc.clarity.current : null;
+  const strategy = hsc && hsc.strategy && hsc.strategy.current!=null ? hsc.strategy.current : null;
+
+  const dom = domainRatings || {};
+  const highCareer = dom.career === "high";
+  const highLove   = dom.love === "high" || dom.home === "high";
+  const highMoney  = dom.money === "high";
+  const highHealth = dom.health === "high";
+
+  // Example pattern types
+  if(maxEl==="Fire" && drive!=null && drive>8 && highCareer){
+    tags.push("overheated_action");
+  }
+  if(maxEl==="Water" && clarity!=null && clarity<6 && highLove){
+    tags.push("emotional_undertow");
+  }
+  if(maxEl==="Earth" && strategy!=null && strategy<6 && highMoney){
+    tags.push("structure_gap_finance");
+  }
+  if(maxEl==="Field" && (highHealth || dom.spirit==="high")){
+    tags.push("environmental_reset_needed");
+  }
+
+  if(tags.length===0){
+    tags.push("general_repatterning");
+  }
+  return tags;
+}
+
+function generateReading(selectedHorizon,horizonReadings,finalMode,timeline,hsc,circumstances,sunSign,signElement,dayPhase,domainRatings,refinement){
+      if(!horizonReadings.length){
+        return "No data yet. Enter your birth data, optional time, Will scores or self-checks, domains, then tap “Update Reading”.";
+      }
+
+      const modeSentence =
+        finalMode==="symmetry"
+        ? "Your field is relatively symmetrical right now. Imbalances exist, but they respond to subtle, consistent adjustments rather than drastic interventions."
+        : "Your field is in an asymmetrical phase. Patterns are being rearranged, and tension is a sign of active reconfiguration rather than failure.";
+
+      let strongest=horizonReadings[0];
+      horizonReadings.forEach(r=>{
+        if(Math.abs(r.delta)>Math.abs(strongest.delta)) strongest=r;
+      });
+
+      const el=strongest.element;
+      const trend=strongest.trend;
+      const intensity=strongest.intensity;
+      const deltaPercent=(strongest.delta*100).toFixed(1);
+      const domain=ELEMENT_DOMAINS[el];
+const patternTags = classifyPattern(hsc, timeline && timeline.deltas, domainRatings);
+
+
+      const horizonPhrase=HORIZON_LABELS[selectedHorizon] || "this period";
+
+      let coreSignSentence="";
+      if(sunSign && signElement){
+        let phaseText="";
+        if(dayPhase==="day") phaseText=" with a daylight imprint, emphasizing outer expression and visible action.";
+        else if(dayPhase==="night") phaseText=" with a night imprint, emphasizing inner processing and invisible work.";
+        else if(dayPhase==="dawn") phaseText=" with a dawn imprint, emphasizing beginnings, thresholds, and liminal states.";
+        else if(dayPhase==="dusk") phaseText=" with a dusk imprint, emphasizing closure, integration, and transition.";
+        else phaseText=" with a neutral time imprint, leaving expression more flexible across day and night.";
+        coreSignSentence =
+          `Your birth date places your Sun in ${sunSign}, oriented toward ${signElement} energy` +
+          phaseText +
+          " This sets your default way of engaging the world: how you move when you aren’t forcing yourself to be different.";
+      }
+
+      let directionSentence="";
+      if(trend==="balanced"){
+        directionSentence =
+          `${el} is relatively balanced for ${horizonPhrase}. The domain of ${domain.sphere} may not be the loudest teacher right now; it can act as a stabilizing layer while other elements do more of the visible work.`;
+      }else if(trend==="under-expressed"){
+        directionSentence =
+          `For ${horizonPhrase}, ${el} is under-expressed (≈ ${deltaPercent}% below your natal pattern). ` +
+          `Life may show up as missing, delayed, or thin support in the areas of ${domain.sphere}. The apparent gap is a pointer to where deliberate cultivation can change your trajectory.`;
+      }else{
+        directionSentence =
+          `For ${horizonPhrase}, ${el} is over-expressed (≈ ${deltaPercent}% above your natal pattern). ` +
+          `Themes of ${domain.sphere} may feel amplified or dominating your attention. The work is not to shut this element down, but to channel it into forms that don’t erode your core stability.`;
+      }
+
+      let intensitySentence="";
+      if(intensity==="low"){
+        intensitySentence =
+          "Signal intensity is low. Expect whispers: repeating thoughts, subtle frictions, minor cravings for change. Responding early lets you adapt with minimal disruption.";
+      }else if(intensity==="medium"){
+        intensitySentence =
+          "Signal intensity is medium. Themes are likely to repeat until you engage them consciously. You may see similar conversations, dilemmas, or logistical tangles cycling back into view.";
+      }else{
+        intensitySentence =
+          "Signal intensity is high. This is a front-and-center lesson. Your nervous system benefits from paced action: smaller, deliberate steps rather than all‑or‑nothing moves.";
+      }
+
+let patternSentence = "";
+if(patternTags.includes("overheated_action")){
+  patternSentence =
+    "Pattern type: overheated action. Your system is willing to move faster than your structures can support, especially around work and output. The invitation is to slow decisions by one notch while keeping your courage intact.";
+}else if(patternTags.includes("emotional_undertow")){
+  patternSentence =
+    "Pattern type: emotional undertow. Feeling and connection run ahead of clear language in close relationships. The invitation is to say one simple, honest thing out loud instead of carrying it all in your body.";
+}else if(patternTags.includes("structure_gap_finance")){
+  patternSentence =
+    "Pattern type: structure gap in resources. Your ideas or efforts around money are outpacing the containers they sit in. The invitation is to add one concrete, repeatable habit that supports financial steadiness.";
+}else if(patternTags.includes("environmental_reset_needed")){
+  patternSentence =
+    "Pattern type: environmental reset. Your field and body are asking for a change in environment—light, sound, space, or digital input—so your system can process what it has already taken in.";
+}else{
+  patternSentence =
+    "Pattern type: general repatterning. Multiple axes are shifting at once, so treat this phase as training rather than a final verdict on who you are.";
+}
+
+
+      const pres=strongest.prescription;
+      let movementSentence=`The corrective instruction here is encoded as: “${pres}”. Translated into everyday terms, this means `;
+      if(trend==="under-expressed") movementSentence+=domain.advice_up;
+      else if(trend==="over-expressed") movementSentence+=domain.advice_down;
+      else movementSentence+="reinforcing what already works here with attention and care, instead of abandoning it or overcomplicating it.";
+
+      const hscLines=[];
+      if(hsc.magnitude!=null){
+        hscLines.push(
+          `Your current pattern shift magnitude (|V|) is ≈ ${hsc.magnitude.toFixed(2)}. ` +
+          "This estimates how far your present Drive–Clarity–Strategy vector has drifted from your birth challenge pattern."
+        );
+      }
+
+      function describeComponent(name,info,shape){
+        if(info.current==null || info.birth==null) return;
+        const diff=info.D!=null ? info.D.toFixed(2) : "0.00";
+        let t=`• ${name} (${shape}) – current ${info.current.toFixed(1)} vs birth ${info.birth.toFixed(1)} (Δ ≈ ${diff}). `;
+        if(info.status==="WAITING"){
+          t+="Signal not fully defined yet; more lived experience or reflection is needed before this axis stabilizes.";
+        }else if(info.status==="STRUCTURAL CONFLICT"){
+          if(info.tensionClass==="CHALLENGE"){
+            t+="In structural conflict, currently expressing as challenge. Expect recurring scenarios that demand you build this capacity consciously.";
+          }else if(info.tensionClass==="TRANSCENDENCE"){
+            t+="In structural conflict but tilted toward transcendence. Pressure here often signals that you’re outgrowing an old pattern rather than failing.";
+          }
+        }else if(info.status==="COHERENCE INTEGRATED"){
+          if(info.tensionClass==="CHALLENGE"){
+            t+="Largely coherent but still carrying growth edges. You can function here, yet life continues to fine‑tune how you express this quality.";
+          }else if(info.tensionClass==="TRANSCENDENCE"){
+            t+="Relatively integrated and available as a stabilizing strength. You can often lean on this axis when others are stressed.";
+          }
+        }
+        hscLines.push(t);
+      }
+
+      describeComponent("Drive",hsc.drive,"Tetrahedron");
+      describeComponent("Clarity",hsc.clarity,"Icosahedron");
+      describeComponent("Strategy",hsc.strategy,"Cube");
+
+      if(hsc.weakestElement && hsc.weakestScore!=null){
+        let freqText="";
+        if(hsc.mandatoryFrequency!=null){
+          freqText=` Symbolically, this axis resonates with a priority tone near ${hsc.mandatoryFrequency} Hz. Think of that as a reminder that repeated, rhythmic practice here matters more than one big push.`;
+        }
+        hscLines.push(
+          `The most sensitive structural link at present is your ${hsc.weakestElement} component (≈ ${hsc.weakestScore.toFixed(1)}).`+freqText
+        );
+      }
+
+      const circSentences=[];
+      if(circumstances.length>0){
+        circSentences.push("You named the following circumstances as active in your field:");
+        circSentences.push("– "+circumstances.join(", ")+".");
+        if(circumstances.includes("pressure")){
+          circSentences.push(
+            "High pressure and deadlines amplify Fire/Earth themes: urgency, effort, responsibility. Under this influence, pacing and prioritization do more for you than raw force."
+          );
+        }
+        if(circumstances.includes("relationships")){
+          circSentences.push(
+            "Relationship tension activates Water/Air: emotion and communication. Conflicts here are invitations to refine both what you feel and how you express it."
+          );
+        }
+        if(circumstances.includes("health")){
+          circSentences.push(
+            "Health and recovery highlight Earth/Field: body and environment. Seemingly small adjustments in rest, food, light, and sound may shift more than dramatic resolutions."
+          );
+        }
+        if(circumstances.includes("transition")){
+          circSentences.push(
+            "Transitions stir Fire/Aether: beginnings and meaning. Some instability is natural; your task is to anchor a few non‑negotiable practices that keep you oriented."
+          );
+        }
+        if(circumstances.includes("stuck")){
+          circSentences.push(
+            "Feeling stuck reflects Earth/Water stagnation. Instead of demanding a leap, experiment with the smallest possible forward motion and watch how your system responds."
+          );
+        }
+        if(circumstances.includes("expansion")){
+          circSentences.push(
+            "Expansion energizes Fire/Air. As opportunities appear, the key is not to say yes to everything, but to say a deep yes to what actually matches your nervous system’s capacity."
+          );
+        }
+      }
+
+      const domainText = summarizeDomains(domainRatings);
+
+      let urgentSentence="";
+      if(timeline.urgentNow && timeline.urgentNow.element){
+        urgentSentence =
+          `Across all elements, the most sensitive axis in this cycle is ${timeline.urgentNow.element}. ` +
+          "When unsure where to place your next effort, ask what one small, honest adjustment in this element would look like today.";
+      }
+
+      let refinementSentence="";
+      if(refinement){
+        const label = refinementLabel(refinement.R);
+        refinementSentence =
+          `Refinement status: ${label} (R ≈ ${refinement.R.toFixed(2)}). ` +
+          `Behind the scenes, the engine also tracks data completeness (C ≈ ${refinement.C.toFixed(2)}), pattern stability over time (S ≈ ${refinement.S.toFixed(2)}), and asymmetry resolution (A ≈ ${refinement.A.toFixed(2)}). ` +
+          "Higher values mean the map is being drawn from denser and more consistent information.";
+      }
+
+      const closing =
+        "This map is not a verdict about who you are; it is a snapshot of pressure lines and potentials. " +
+        "If you use it to make kinder, more intentional choices—especially where asymmetry and high‑tension domains overlap—" +
+        "you turn current tension into training for a more coherent version of yourself rather than evidence that something is wrong.";
+
+      return [
+        coreSignSentence,
+        "",
+        modeSentence,
+        "",
+        directionSentence,
+        intensitySentence,
+        patternSentence,
+        "",
+        movementSentence,
+        "",
+        "Energy–Clarity–Structure Status:",
+        hscLines.join("\n"),
+        "",
+        "Life Domains:",
+        domainText,
+        "",
+        "Circumstances and Field Effects:",
+        circSentences.length ? circSentences.join("\n") : "No specific circumstances were flagged, so the reading emphasizes your internal patterning and domain selections.",
+        "",
+        urgentSentence,
+        "",
+        refinementSentence,
+        "",
+        closing
+      ].filter(Boolean).join("\n");
+    }
+
+    
+function generateDietAdvice(hsc, timeline, circumstances, domainRatings, sunSign, signElement){
+  const todayReadings=[];
+  if(timeline && timeline.elements){
+    timeline.elements.forEach(elTimeline=>{
+      const d1 = elTimeline.horizons && elTimeline.horizons.find(h=>h.horizon==="1d");
+      if(!d1) return;
+      let trend="balanced";
+      if(d1.projectedDelta>0) trend="under-expressed";
+      else if(d1.projectedDelta<0) trend="over-expressed";
+      todayReadings.push({
+        element: elTimeline.element,
+        trend,
+        delta: d1.projectedDelta
+      });
+    });
+  }
+  if(!todayReadings.length){
+    return "No nutritional map can be computed yet. Once you enter your data and update, this section will suggest how to bias today’s meals based on your pattern.";
+  }
+  let strongest=todayReadings[0];
+  todayReadings.forEach(r=>{
+    if(Math.abs(r.delta)>Math.abs(strongest.delta)) strongest=r;
+  });
+
+  const el = strongest.element;
+  const trend = strongest.trend;
+  const deltaPercent = (strongest.delta*100).toFixed(1);
+
+  function domLevel(k){
+    const v = domainRatings[k] || "";
+    if(v==="high") return "high";
+    if(v==="mid") return "moderate";
+    return "low";
+  }
+
+  const domHealth = domLevel("health");
+  const domMoney = domLevel("money");
+
+  const drive = hsc && hsc.drive && hsc.drive.current!=null ? hsc.drive.current : null;
+  const clarity = hsc && hsc.clarity && hsc.clarity.current!=null ? hsc.clarity.current : null;
+  const strategy = hsc && hsc.strategy && hsc.strategy.current!=null ? hsc.strategy.current : null;
+
+  const lines = [];
+
+  // Intro line
+  let signIntro = "";
+  if(sunSign && signElement){
+    signIntro = `From a food perspective, your ${sunSign} imprint (a ${signElement}-oriented pattern) sets your baseline preferences and sensitivities. `;
+  }
+  lines.push(
+    signIntro +
+    "Today’s food map is not a rigid diet but a way to steer your meals so they support the same corrections your horoscope is asking for."
+  );
+
+  // Element-based core prescription
+  let coreElText = "";
+  if(el==="Fire"){
+    if(trend==="under-expressed"){
+      coreElText =
+        `Fire is under-expressed today (≈ ${deltaPercent}% below natal). Favour warm, cooked meals with steady fuel: ` +
+        "moderate spices (like ginger, turmeric, cumin), cooked vegetables, whole grains, and enough protein to keep blood sugar stable. " +
+        "Avoid heavy cold foods as the main pattern; use raw foods as side accents rather than the base.";
+    }else if(trend==="over-expressed"){
+      coreElText =
+        `Fire is over-expressed today (≈ ${deltaPercent}% above natal). Favour cooling, hydrating, and slightly lighter meals: ` +
+        "steamed or sautéed greens, cucumber, zucchini, berries, citrus, and plenty of water or herbal tea. " +
+        "Dial back intense spices, caffeine, alcohol, and deep-fried foods that push your system further into heat.";
+    }else{
+      coreElText =
+        "Fire is relatively balanced today. You can include both warming and cooling foods in moderation, paying more attention to how quickly meals turn into either restlessness or sluggishness.";
+    }
+  }else if(el==="Earth"){
+    if(trend==="under-expressed"){
+      coreElText =
+        `Earth is under-expressed today (≈ ${deltaPercent}% below natal). Favour grounding, nourishing meals: ` +
+        "warm breakfasts, root vegetables (sweet potato, carrots, beets), whole grains (oats, rice, quinoa), and legumes. " +
+        "Small amounts of healthy fats (olive oil, avocado, nuts) help your nervous system feel held.";
+    }else if(trend==="over-expressed"){
+      coreElText =
+        `Earth is over-expressed today (≈ ${deltaPercent}% above natal). Favour lighter, fibre-rich meals: ` +
+        "more leafy greens, lightly cooked vegetables, soups instead of dense casseroles, and reduce excess sugar, heavy dairy, and constant snacking. " +
+        "Think “enough to feel steady, not so much that you feel heavy.”";
+    }else{
+      coreElText =
+        "Earth is relatively balanced today. Alternate between grounding meals and lighter plates, letting your body signal when it needs stability versus lightness.";
+    }
+  }else if(el==="Air"){
+    if(trend==="under-expressed"){
+      coreElText =
+        `Air is under-expressed today (≈ ${deltaPercent}% below natal). Favour meals that gently wake up your mind without overstimulation: ` +
+        "fresh herbs, colourful vegetables, some raw or lightly cooked crunchy elements, and modest amounts of naturally bitter foods (like rocket/arugula). " +
+        "Avoid very heavy, sleep-inducing meals during the times you need mental clarity the most.";
+    }else if(trend==="over-expressed"){
+      coreElText =
+        `Air is over-expressed today (≈ ${deltaPercent}% above natal). Favour warm, moist, and slightly heavier meals that bring you back into the body: ` +
+        "soups, stews, cooked grains, warm drinks, and fewer cold salads or constant snacking. " +
+        "Limit caffeine and ultra-processed snack foods that spike thoughts and then crash focus.";
+    }else{
+      coreElText =
+        "Air is relatively balanced today. Keep stimulants moderate, and let meals act as quiet punctuation marks in your day rather than extra sources of noise.";
+    }
+  }else if(el==="Water"){
+    if(trend==="under-expressed"){
+      coreElText =
+        `Water is under-expressed today (≈ ${deltaPercent}% below natal). Favour hydrating and gentle meals: ` +
+        "clear broths, soups, stewed fruits, water-rich vegetables (like cucumber, celery, lettuce), and steady water or herbal tea intake. " +
+        "Avoid going long stretches without fluids or relying only on dry, packaged foods.";
+    }else if(trend==="over-expressed"){
+      coreElText =
+        `Water is over-expressed today (≈ ${deltaPercent}% above natal). Favour foods that move stagnation: ` +
+        "bitter greens, spices that support circulation (ginger, cinnamon, black pepper), and avoid excessive sugar, heavy dairy, and constant grazing that adds “dampness”.";
+    }else{
+      coreElText =
+        "Water is relatively balanced today. Pay attention to hydration quality: clean water, simple infusions, and avoiding using food as the only emotional regulator.";
+    }
+  }else if(el==="Aether"){
+    coreElText =
+      "Aether is the most active axis today. Nutritionally, this points less to specific ingredients and more to the way you eat: choose simple, clean meals, minimise ultra-processed foods, and eat in an environment that is as calm and intentional as you can manage (even if that just means pausing and taking three breaths before you begin).";
+  }else if(el==="Field"){
+    coreElText =
+      "Field is the most active axis today. Focus on the timing, rhythm, and environment of your meals: consistent meal windows, reducing screens while eating, and avoiding grazing late into the night. The “how” of eating shapes your field as much as the “what.”";
+  }
+  lines.push(coreElText);
+
+  // HSC-based adjustments
+  const hscLines=[];
+  if(drive!=null){
+    if(drive>8.5){
+      hscLines.push(
+        "• Drive is very high. Favour meals that prevent sharp crashes: complex carbohydrates, protein, and healthy fats in the same plate. Avoid long fasting windows followed by very heavy meals."
+      );
+    }else if(drive<6){
+      hscLines.push(
+        "• Drive is on the lower side. Small, regular meals with some protein (eggs, beans, tofu, fish, etc. if you eat them) and steady carbs can help you avoid sluggish dips."
+      );
+    }
+  }
+  if(clarity!=null){
+    if(clarity>8.5){
+      hscLines.push(
+        "• Clarity is very high. To prevent mental overdrive, moderate stimulants (coffee, strong tea, energy drinks) and limit very sugary snacks, especially late in the day."
+      );
+    }else if(clarity<6){
+      hscLines.push(
+        "• Clarity is lower. Gentle stimulants from food can help: leafy greens, seeds, nuts, and staying hydrated. Use caffeine, if at all, in small, intentional doses rather than as a constant drip."
+      );
+    }
+  }
+  if(strategy!=null){
+    if(strategy<6.5){
+      hscLines.push(
+        "• Strategy is relatively low. Give yourself structure with food: aim for consistent meal times instead of chaotic grazing, and prepare simple staples in advance if possible."
+      );
+    }else if(strategy>8.5){
+      hscLines.push(
+        "• Strategy is very strong. Watch for rigidity around food (all-or-nothing rules). A simple 80/20 approach (mostly supportive, sometimes flexible) may keep your system more relaxed."
+      );
+    }
+  }
+  if(hscLines.length){
+    lines.push("HSC-based adjustments:");
+    lines.push(hscLines.join("\n"));
+  }
+
+  // Domain + circumstance modifiers
+  const modLines = [];
+  if(domHealth==="high"){
+    modLines.push(
+      "Because you flagged health/body as high tension, bias toward foods that your body typically digests well and that don’t trigger known issues. If you’re under medical care or have specific conditions, defer to that guidance first."
+    );
+  }
+  if(domMoney==="high"){
+    modLines.push(
+      "Because you flagged money/resources as high tension, prioritise budget-friendly, nutrient-dense options: beans, lentils, frozen vegetables, seasonal produce, and simple grains. The goal is consistency, not luxury."
+    );
+  }
+  if(circumstances.includes("pressure")){
+    modLines.push(
+      "High external pressure makes blood sugar swings more destabilising. Try not to run on caffeine and sugar alone; anchor each main meal with some protein and slow carbs."
+    );
+  }
+  if(circumstances.includes("health")){
+    modLines.push(
+      "With a health/recovery focus active, err on the side of simpler meals with fewer ultra-processed ingredients. Let your digestion rest from constant complexity."
+    );
+  }
+  if(circumstances.includes("stuck")){
+    modLines.push(
+      "Feeling stuck can show up as stuck eating patterns too. Experiment with one small shift—a different breakfast, an extra glass of water, or moving one heavier meal earlier in the day."
+    );
+  }
+  if(modLines.length){
+    lines.push("Modifiers from domains and circumstances:");
+    lines.push(modLines.join("\n"));
+  }
+
+  lines.push(
+    "This food guidance is meant as a symbolic, pattern-based map aligned with today’s energetic profile. It is not a substitute for personal medical, nutritional, or mental health advice."
+  );
+
+  return lines.join("\n\n");
+}
+
+
+function generateFocusSummary(hsc, timeline, domainRatings, circumstances, selectedHorizon){
+  if(!timeline || !timeline.elements){
+    return "Once you generate a reading, this section will distill the main focus across your elements, life domains, and Will axes.";
+  }
+  // 1. Urgent element (already computed by timeline)
+  const urgentEl = timeline.urgentNow && timeline.urgentNow.element ? timeline.urgentNow.element : "Fire";
+
+  // 2. Highest-tension life domain
+  const domNames = {
+    career:"career / work",
+    love:"relationships / love",
+    home:"family / home",
+    health:"health / body",
+    money:"money / resources",
+    spirit:"meaning / inner growth"
+  };
+  const highDomains = Object.keys(domainRatings || {}).filter(k=>domainRatings[k]==="high");
+  const midDomains  = Object.keys(domainRatings || {}).filter(k=>domainRatings[k]==="mid");
+  let primaryDomain = null;
+  if(highDomains.length) primaryDomain = domNames[highDomains[0]];
+  else if(midDomains.length) primaryDomain = domNames[midDomains[0]];
+  else primaryDomain = "general life pattern";
+
+  // 3. Weakest HSC component
+  let weakest = hsc && hsc.weakestElement ? hsc.weakestElement : null;
+
+  // 4. Build one-sentence orientation
+  const horizonLabel = HORIZON_LABELS[selectedHorizon] || "this period";
+  const domText = primaryDomain;
+  const elText = urgentEl;
+  const hscText = weakest ? weakest.toLowerCase() : "overall Will";
+
+  let baseSentence =
+    `For ${horizonLabel}, the strongest pressure line runs through ${elText} and shows up most clearly in your ${domText} experience. ` +
+    `The most sensitive Will axis is ${hscText}, so even small adjustments there tend to shift the rest of the pattern.`;
+
+  // 5. Modifiers from circumstances
+  const mods = [];
+  if(circumstances.includes("pressure")){
+    mods.push("external pressure is high, so pacing and boundaries matter more than speed.");
+  }
+  if(circumstances.includes("relationships")){
+    mods.push("relationship dynamics will be the mirror where you notice these shifts first.");
+  }
+  if(circumstances.includes("health")){
+    mods.push("your body will signal clearly when you’re aligned versus off-track.");
+  }
+  if(circumstances.includes("stuck")){
+    mods.push("feeling stuck is a sign to start with the tiniest possible change, not a dramatic overhaul.");
+  }
+  if(circumstances.includes("expansion")){
+    mods.push("opportunities may cluster where this element and domain intersect—say yes selectively.");
+  }
+
+  let modSentence = "";
+  if(mods.length){
+    modSentence = " In practice, " + mods[0];
+  }
+
+  const closing =
+    "Use this as a simple daily mantra: “If I take one honest step in this element, in this life area, through this Will axis, today’s pattern will respond.”";
+
+  return baseSentence + modSentence + " " + closing;
+}
+
+function updateFieldVisual(mode,reading){
+      const orb=document.getElementById("fieldOrb");
+      orb.className="field-orb";
+      const el = reading ? reading.element : "Fire";
+      if(el==="Fire") orb.classList.add("field-fire");
+      else if(el==="Earth") orb.classList.add("field-earth");
+      else if(el==="Air") orb.classList.add("field-air");
+      else if(el==="Water") orb.classList.add("field-water");
+      else if(el==="Aether") orb.classList.add("field-aether");
+      else if(el==="Field") orb.classList.add("field-field");
+      if(mode==="symmetry") orb.classList.add("field-symmetry");
+      else orb.classList.add("field-asymmetry");
+      const intensity = reading ? reading.intensity : "low";
+      if(intensity==="low") orb.classList.add("field-intensity-low");
+      else if(intensity==="medium") orb.classList.add("field-intensity-medium");
+      else if(intensity==="high") orb.classList.add("field-intensity-high");
+    }
+
+    let selectedHorizon="1d";
+    let selectedElement=null;
+    let currentTimeline=computeHoroscopeTimeline(buildNatalProfileFromSign("Aries"), {Fire:0.15,Earth:0.24,Air:0.18,Water:0.22,Aether:0.11,Field:0.10,Total:1});
+    let currentHSC=computeHSC({});
+    let currentSunSign=null;
+    let currentSignElement=null;
+    let currentDayPhase="unknown";
+    let currentRefinement={R:0,C:0,S:0,A:0,previousSessions:0};
+
+    const horizonRow=document.getElementById("horizonRow");
+    const cardsContainer=document.getElementById("cardsContainer");
+    const modeBadge=document.getElementById("modeBadge");
+    const modeText=document.getElementById("modeText");
+    const urgentPill=document.getElementById("urgentPill");
+    const refinementPill=document.getElementById("refinementPill");
+    const readingText=document.getElementById\("readingText"\);
+    const dietText=document.getElementById\("dietText"\);
+    const focusText=document.getElementById("focusText");
+    const readingRefinement=document.getElementById("readingRefinement");
+
+    function renderHorizons(){
+      horizonRow.innerHTML="";
+      HORIZONS.forEach(h=>{
+        const btn=document.createElement("button");
+        btn.className="horizon-pill"+(h===selectedHorizon?" active":"");
+        btn.textContent=HORIZON_SHORT[h];
+        btn.addEventListener("click",()=>{
+          selectedHorizon=h;
+          renderHorizons();
+          renderCards();
+        });
+        horizonRow.appendChild(btn);
+      });
+    }
+
+    function renderCards(){
+      cardsContainer.innerHTML="";
+      const horizonReadings=[];
+      currentTimeline.elements.forEach(elTimeline=>{
+        const hData=elTimeline.horizons.find(h=>h.horizon===selectedHorizon);
+        if(!hData) return;
+        let trend="balanced";
+        if(hData.projectedDelta>0) trend="under-expressed";
+        else if(hData.projectedDelta<0) trend="over-expressed";
+        horizonReadings.push({
+          element:elTimeline.element,
+          label:HORIZON_LABELS[selectedHorizon],
+          intensity:hData.intensity,
+          trend,
+          prescription:hData.action,
+          delta:hData.projectedDelta
+        });
+      });
+
+      const anyMediumOrHigh=horizonReadings.some(r=>r.intensity==="medium"||r.intensity==="high");
+      let symmetryFromElements= anyMediumOrHigh ? "asymmetry" : "symmetry";
+
+      let symmetryFromHSC="symmetry";
+      if(currentHSC.magnitude!=null){
+        const m=currentHSC.magnitude;
+        if(m>2.7) symmetryFromHSC="asymmetry";
+      }
+
+      const finalMode=(symmetryFromElements==="asymmetry" || symmetryFromHSC==="asymmetry")?"asymmetry":"symmetry";
+      modeBadge.className="mode-badge "+(finalMode==="symmetry"?"sym":"asym");
+      modeText.textContent = finalMode==="symmetry"?"Symmetry Mode":"Asymmetry Mode";
+
+      if(currentTimeline.urgentNow && currentTimeline.urgentNow.element){
+        urgentPill.textContent="Urgent focus: "+currentTimeline.urgentNow.element;
+      }else{
+        urgentPill.textContent="Urgent focus: (none)";
+      }
+
+      let target=horizonReadings[0]||null;
+      if(selectedElement){
+        const found=horizonReadings.find(r=>r.element===selectedElement);
+        if(found) target=found;
+      }
+
+      if(target){
+        updateFieldVisual(finalMode,target);
+      }
+
+      const circumstances=getSelectedCircumstances();
+      const domainRatings=getDomainRatings();
+      const reading=generateReading(
+        selectedHorizon,
+        horizonReadings,
+        finalMode,
+        currentTimeline,
+        currentHSC,
+        circumstances,
+        currentSunSign,
+        currentSignElement,
+        currentDayPhase,
+        domainRatings,
+        currentRefinement
+      );
+      readingText\.textContent=reading;
+
+      const diet = generateDietAdvice(currentHSC, currentTimeline, circumstances, domainRatings, currentSunSign, currentSignElement);
+      dietText\.textContent = diet;
+
+      const focus = generateFocusSummary(currentHSC, currentTimeline, domainRatings, circumstances, selectedHorizon);
+      focusText.textContent = focus;
+
+      if(currentRefinement){
+        const label = refinementLabel(currentRefinement.R);
+        refinementPill.textContent = `Refinement: ${label} (${currentRefinement.R.toFixed(2)})`;
+        readingRefinement.textContent = `${label} (R ≈ ${currentRefinement.R.toFixed(2)})`;
+      }else{
+        refinementPill.textContent = "Refinement: n/a";
+        readingRefinement.textContent = "";
+      }
+
+      horizonReadings.forEach(reading=>{
+        const card=document.createElement("div");
+        card.className="card"+(reading.element===selectedElement?" active":"");
+        card.addEventListener("click",()=>{
+          if(selectedElement===reading.element) selectedElement=null;
+          else selectedElement=reading.element;
+          renderCards();
+        });
+        const header=document.createElement("div");
+        header.className="card-header";
+        const elTitle=document.createElement("div");
+        elTitle.className="card-element";
+        elTitle.textContent=reading.element;
+        header.appendChild(elTitle);
+        const label=document.createElement("div");
+        label.className="card-label";
+        label.textContent=reading.label;
+        header.appendChild(label);
+        card.appendChild(header);
+
+        const row=document.createElement("div");
+        row.className="card-row";
+        const trend=document.createElement("div");
+        trend.className="card-meta";
+        trend.innerHTML='Trend: <span class="card-meta-value">'+reading.trend+'</span>';
+        const intensity=document.createElement("div");
+        intensity.className="card-meta";
+        intensity.innerHTML='Intensity: <span class="card-meta-value">'+reading.intensity.toUpperCase()+'</span>';
+        row.appendChild(trend);
+        row.appendChild(intensity);
+        card.appendChild(row);
+
+        const delta=document.createElement("div");
+        delta.className="card-meta";
+        delta.innerHTML='Delta: <span class="card-meta-value">'+(reading.delta*100).toFixed(1)+'%</span>';
+        card.appendChild(delta);
+
+        const pres=document.createElement("div");
+        pres.className="card-prescription";
+        pres.textContent=reading.prescription;
+        card.appendChild(pres);
+
+        cardsContainer.appendChild(card);
+      });
+    }
+
+    function applyQualitativeInputsIfEmpty(inputs){
+      function applyQual(curVal, qual, low, mid, high){
+        if(curVal!=null && !isNaN(curVal)) return curVal;
+        if(qual==="low") return low;
+        if(qual==="mid") return mid;
+        if(qual==="high") return high;
+        return curVal;
+      }
+      const dq=document.getElementById("driveQual").value;
+      const cq=document.getElementById("clarityQual").value;
+      const sq=document.getElementById("strategyQual").value;
+
+      inputs.driveCurrent = applyQual(numOrNull(inputs.driveCurrent), dq, 4.5, 7.5, 9.5);
+      inputs.clarityCurrent = applyQual(numOrNull(inputs.clarityCurrent), cq, 4.5, 7.5, 9.5);
+      inputs.strategyCurrent = applyQual(numOrNull(inputs.strategyCurrent), sq, 4.5, 7.5, 9.5);
+
+      return inputs;
+    }
+
+    function readInputsAndRecompute(){
+      const dobStr=document.getElementById("dobInput").value;
+      const parsed=parseDob(dobStr);
+      if(!parsed){
+        alert("Please enter your birth date as DD/MM/YYYY or YYYY-MM-DD.");
+        return;
+      }
+      const sunSign=getSunSign(parsed.day,parsed.month);
+      if(!sunSign){
+        alert("Birth date could not be mapped to a zodiac range. Please double-check the date.");
+        return;
+      }
+      currentSunSign=sunSign;
+      currentSignElement=elementOfSign(sunSign);
+
+      const tobStr=document.getElementById("tobInput").value;
+      const parsedTime=parseTimeOfBirth(tobStr);
+      currentDayPhase = dayPhaseFromHour(parsedTime ? parsedTime.hour : null);
+
+      const birthFields = {
+        driveBirth: document.getElementById("driveBirth").value,
+        clarityBirth: document.getElementById("clarityBirth").value,
+        strategyBirth: document.getElementById("strategyBirth").value
+      };
+
+      if((!birthFields.driveBirth || !birthFields.clarityBirth || !birthFields.strategyBirth) && currentSunSign){
+        const inferred = deriveBirthHSCFromAstro(currentSunSign,currentDayPhase);
+        if(!birthFields.driveBirth) document.getElementById("driveBirth").value = inferred.driveBirth.toFixed(1);
+        if(!birthFields.clarityBirth) document.getElementById("clarityBirth").value = inferred.clarityBirth.toFixed(1);
+        if(!birthFields.strategyBirth) document.getElementById("strategyBirth").value = inferred.strategyBirth.toFixed(1);
+      }
+
+      const natal=buildNatalProfileFromSign(sunSign);
+      const currentElements={Fire:0.15,Earth:0.24,Air:0.18,Water:0.22,Aether:0.11,Field:0.10,Total:1};
+
+      let inputs={
+        driveCurrent:document.getElementById("driveCurrent").value,
+        driveBirth:document.getElementById("driveBirth").value,
+        clarityCurrent:document.getElementById("clarityCurrent").value,
+        clarityBirth:document.getElementById("clarityBirth").value,
+        strategyCurrent:document.getElementById("strategyCurrent").value,
+        strategyBirth:document.getElementById("strategyBirth").value
+      };
+      inputs = applyQualitativeInputsIfEmpty(inputs);
+      currentHSC=computeHSC(inputs);
+      currentTimeline=computeHoroscopeTimeline(natal,currentElements);
+
+      const circumstances=getSelectedCircumstances();
+      const domains=getDomainRatings();
+      const hasDob = !!dobStr;
+      const hasTob = !!parsedTime;
+
+      currentRefinement = computeRefinementIndex(currentHSC, currentTimeline.deltas, hasDob, hasTob, circumstances, domains);
+
+      saveSession(currentHSC, natal, currentElements, currentTimeline.deltas, currentRefinement);
+
+      renderCards();
+    }
+
+    document.getElementById("updateBtn").addEventListener("click",readInputsAndRecompute);
+    renderHorizons();
+    renderCards();
+  </script>
+</body>
+</html>
